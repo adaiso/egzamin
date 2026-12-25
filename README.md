@@ -1,6 +1,6 @@
 # Zagadnienia do egzaminu
 
-Czytnik opracowania zagadnień (PDF) działający na GitHub Pages: spis z podrozdziałami, szukanie w treści, własne zakładki, odhaczanie opanowanych zagadnień, tryb ciemny.
+Czytnik opracowania zagadnień (PDF) działający na GitHub Pages: spis z podrozdziałami, szukanie w treści, własne zakładki i komentarze do zaznaczonego tekstu, odhaczanie opanowanych zagadnień, tryb ciemny.
 
 - `egzamin.pdf`: dokument. Po jego podmianie spis na stronie aktualizuje się sam.
 - `#z16` w adresie otwiera zagadnienie 16, `#str90` otwiera stronę 90.

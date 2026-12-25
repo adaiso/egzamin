@@ -39,7 +39,7 @@ button:hover, .przycisk:hover { background: var(--nacisk); }
 button:active, .przycisk:active { transform: scale(.93); }
 button:disabled { opacity: .3; cursor: default; background: none; }
 :focus-visible { outline: 2px solid var(--glowny); outline-offset: 1px; }
-#viewerContainer:focus-visible { outline: none; }
+#viewerContainer:focus-visible, #viewer:focus-visible, .pdfViewer .page:focus-visible { outline: none; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 input[type="search"] { background: var(--nacisk); border: 0; border-radius: 999px; padding: 0 14px; height: 36px; min-width: 0; }
 input::placeholder { color: var(--cichy); opacity: 1; }
@@ -117,6 +117,31 @@ header { position: absolute; top: 12px; left: 12px; right: 24px; z-index: 3; dis
 [data-motyw="ciemny"] .textLayer .highlight.selected { background-color: rgb(255 140 50 / .6); }
 #ladowanie { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px; color: var(--cichy); }
 
+/* zaznaczenia i komentarze */
+.moje { position: absolute; inset: 0; pointer-events: none; } /* bez z-index, bo wyłączyłby mieszanie kolorów z kartką */
+.moje .pole { position: absolute; border-radius: 3px; background: rgb(255 214 70 / .42); mix-blend-mode: multiply; }
+.moje .pole.z-kom { background: rgb(120 180 255 / .4); }
+[data-motyw="ciemny"] .moje .pole { background: rgb(255 205 70 / .24); mix-blend-mode: normal; }
+[data-motyw="ciemny"] .moje .pole.z-kom { background: rgb(110 170 255 / .3); }
+.moje .dymek { position: absolute; right: 2.5%; min-width: 0; width: 26px; height: 26px; padding: 0; pointer-events: auto; background: rgb(70 130 230); border-radius: 50% 50% 50% 4px; box-shadow: 0 2px 8px var(--cien); }
+.moje .dymek::after { content: ""; width: 12px; height: 5px; border: solid #fff; border-width: 2px 0; }
+#menu-zazn { position: fixed; z-index: 5; display: flex; padding: 4px; border-radius: 999px; }
+#menu-zazn button { gap: 6px; padding: 0 14px 0 10px; font-size: 14px; font-weight: 600; }
+#menu-zazn svg { width: 18px; height: 18px; }
+#edytor { width: min(440px, calc(100vw - 24px)); margin: 84px auto auto; padding: 16px; border-radius: 26px; color: var(--tekst); background: color-mix(in srgb, var(--pelne) 82%, transparent); }
+#edytor::backdrop { background: rgb(0 0 0 / .25); }
+#e-cytat { margin: 0 0 12px; padding: 2px 0 2px 12px; border-left: 3px solid var(--glowny); color: var(--cichy); font-size: 14px; max-height: 6.2em; overflow: auto; }
+#e-kom { display: block; width: 100%; resize: vertical; font: inherit; font-size: 16px; color: inherit; background: var(--nacisk); border: 0; border-radius: 16px; padding: 12px 14px; }
+#e-forma > div { display: flex; gap: 6px; margin-top: 12px; }
+#e-forma > div button { padding: 0 16px; }
+#e-usun { color: var(--akcent); }
+#e-anuluj { margin-left: auto; }
+#e-zapisz, #e-zapisz:hover { background: var(--glowny); color: var(--pelne); font-weight: 600; }
+#zakladki q, #zakladki .kom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+#zakladki q { quotes: "„" "”"; }
+#zakladki .kom { margin: 4px 0; padding-left: 8px; border-left: 2px solid var(--glowny); white-space: pre-line; }
+#zakladki li button { min-width: 32px; width: 32px; padding: 0; color: var(--cichy); }
+
 /* dolna pigułka */
 footer { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; }
 footer label { color: var(--cichy); white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -144,4 +169,4 @@ footer label { color: var(--cichy); white-space: nowrap; font-size: 14px; font-v
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .szklo { background: var(--pelne); } }
 @media (prefers-reduced-transparency: reduce) { .szklo { background: var(--pelne); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media print { header, footer, #panel { display: none; } }
+@media print { header, footer, #panel, #menu-zazn { display: none; } }

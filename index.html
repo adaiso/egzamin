@@ -7,7 +7,7 @@
 <title>Zagadnienia do egzaminu</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F3A5F'/><path d='M10 7h12v18l-6-5-6 5z' fill='white'/></svg>">
 <link rel="stylesheet" href="pdfjs/pdf_viewer.css">
-<link rel="stylesheet" href="styl.css">
+<link rel="stylesheet" href="styl.css?v=3">
 <script>
   // motyw ustawiany przed narysowaniem strony, żeby nie mignęła biel
   try {
@@ -62,6 +62,17 @@
   </main>
 </div>
 
-<script type="module" src="app.js"></script>
+<div id="menu-zazn" class="szklo" role="toolbar" aria-label="Zaznaczony tekst" hidden>
+  <button id="m-zakladka"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg> Zakładka</button>
+  <button id="m-komentarz"><svg viewBox="0 0 24 24"><path d="M5 5h14v11h-8l-4 4v-4H5z"/></svg> Komentarz</button>
+</div>
+<dialog id="edytor" class="szklo" aria-label="Komentarz">
+  <form id="e-forma">
+    <blockquote id="e-cytat"></blockquote>
+    <textarea id="e-kom" rows="5" placeholder="Twój komentarz" aria-label="Twój komentarz"></textarea>
+    <div><button type="button" id="e-usun">Usuń</button><button type="button" id="e-anuluj">Anuluj</button><button id="e-zapisz" title="Ctrl+Enter">Zapisz</button></div>
+  </form>
+</dialog>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

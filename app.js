@@ -29,7 +29,7 @@ let biezace = null;
 let miejsce = null;     // ostatnie położenie {strona, x, y}
 let gotowe = false;
 const umiem = new Set(pamiec.czytaj("umiem", []));
-let zakladki = pamiec.czytaj("zakladki", []);   // numery stron
+let zakladki = [];      // {id, zag, przes, tekst, kom, pola: [[przesStrony, x1, y1, x2, y2]]}, patrz niżej
 
 // ---------- nawigacja ----------
 // Górny pasek unosi się nad kartkami, więc po skoku cofamy widok o jego wysokość.
@@ -136,28 +136,176 @@ $("filtr").oninput = () => {
     z.li.hidden = !(/^\d+$/.test(f) ? String(z.nr).startsWith(f) : uprosc([z.tytul, ...z.pod.map(p => p.tytul)].join(" ")).includes(f));
 };
 
-// ---------- własne zakładki ----------
+// ---------- własne zakładki, zaznaczenia i komentarze ----------
+// Miejsce zapisane jest jako zagadnienie + przesunięcie strony, więc przetrwa dołożenie stron
+// we wcześniejszych zagadnieniach. Pola podświetlenia to ułamki szerokości i wysokości strony.
 const zagadnienieStrony = s => zagadnienia.findLast(z => z.strona <= s);
+const stronaZakladki = n => (zagadnienia.find(z => z.nr === n.zag)?.strona ?? 1) + n.przes;
+const nowaZakladka = (strona, reszta = {}) => {
+  const z = zagadnienieStrony(strona);
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), zag: z?.nr ?? 0, przes: strona - (z?.strona ?? 1), tekst: "", kom: "", pola: [], ...reszta };
+};
+const zakladkaStrony = s => zakladki.find(n => !n.pola.length && stronaZakladki(n) === s);
+function wczytajZakladki() {
+  // starsza wersja zapisywała same numery stron
+  zakladki = pamiec.czytaj("notatki", null) ?? pamiec.czytaj("zakladki", []).map(s => nowaZakladka(s));
+  pokazZakladki();
+}
+function zapiszZakladki() { pamiec.pisz("notatki", zakladki); pokazZakladki(); }
+addEventListener("storage", e => { if (gotowe && e.key === "egzamin.notatki") wczytajZakladki(); });
+
+function usunZakladke(n) {
+  if (n.kom && !confirm("Usunąć zakładkę razem z komentarzem?")) return false;
+  zakladki = zakladki.filter(x => x.id !== n.id);
+  zapiszZakladki();
+  return true;
+}
+function idzDoZakladki(n) {
+  const strona = stronaZakladki(n);
+  if (strona > viewer.pagesCount) return;
+  const y = n.pola.length ? viewer.getPageView(strona - 1).viewport.viewBox[3] * (1 - n.pola[0][2]) + 40 : null;
+  idzDo({ strona, y });
+  zamknijNaWaskim();
+}
 function pokazZakladki() {
   const ul = $("zakladki");
   ul.replaceChildren();
-  if (!zakladki.length) ul.append(el("li", { className: "pusto", textContent: "Nie masz jeszcze zakładek. Ikona zakładki u góry zaznacza bieżącą stronę." }));
-  for (const s of zakladki) {
-    const z = zagadnienieStrony(s);
-    const a = el("a", { href: "#str" + s, onclick: e => { e.preventDefault(); idzDo({ strona: s }); zamknijNaWaskim(); } },
-      z ? `${z.nr}. ${z.tytul}` : "Spis treści", el("small", { textContent: `strona ${s}` }));
-    const usun = el("button", { textContent: "×", title: "Usuń zakładkę", onclick: () => przelaczZakladke(s) });
-    usun.setAttribute("aria-label", `Usuń zakładkę ze strony ${s}`);
-    ul.append(el("li", {}, a, usun));
+  if (!zakladki.length) ul.append(el("li", { className: "pusto", textContent: "Nie masz jeszcze zakładek. Zaznacz tekst na stronie, żeby go zapisać lub skomentować, albo użyj ikony zakładki u góry, żeby zaznaczyć całą stronę." }));
+  const gora = n => n.pola[0]?.[2] ?? 0;
+  zakladki.sort((a, b) => stronaZakladki(a) - stronaZakladki(b) || gora(a) - gora(b));
+  for (const n of zakladki) {
+    const s = stronaZakladki(n), z = zagadnienieStrony(s), nazwa = z ? `${z.nr}. ${z.tytul}` : "Spis treści";
+    const a = el("a", { href: "#str" + s, onclick: e => { e.preventDefault(); idzDoZakladki(n); } });
+    if (n.tekst) a.append(el("q", { textContent: n.tekst })); else a.append(nazwa);
+    if (n.kom) a.append(el("span", { className: "kom", textContent: n.kom }));
+    a.append(el("small", { textContent: n.tekst ? `${nazwa}, str. ${s}` : `strona ${s}` }));
+    const edytuj = el("button", { textContent: "✎", title: n.kom ? "Edytuj komentarz" : "Dodaj komentarz", onclick: () => otworzEdytor(n) });
+    const usun = el("button", { textContent: "×", title: "Usuń zakładkę", onclick: () => usunZakladke(n) });
+    edytuj.setAttribute("aria-label", edytuj.title);
+    usun.setAttribute("aria-label", usun.title);
+    ul.append(el("li", {}, a, edytuj, usun));
   }
-  $("b-zakladka").setAttribute("aria-pressed", zakladki.includes(viewer.currentPageNumber));
+  stanIkony();
+  for (const strona of document.querySelectorAll(".page:has(.canvasWrapper)")) rysujPola(strona);
 }
-function przelaczZakladke(s) {
-  zakladki = zakladki.includes(s) ? zakladki.filter(x => x !== s) : [...zakladki, s].sort((a, b) => a - b);
-  pamiec.pisz("zakladki", zakladki);
-  pokazZakladki();
+const stanIkony = () => $("b-zakladka").setAttribute("aria-pressed", !!zakladkaStrony(viewer.currentPageNumber));
+$("b-zakladka").onclick = () => {
+  if (!gotowe) return;
+  const s = viewer.currentPageNumber, jest = zakladkaStrony(s);
+  if (jest) usunZakladke(jest);
+  else { zakladki.push(nowaZakladka(s)); zapiszZakladki(); }
+};
+
+// podświetlenia na kartkach
+const polaStrony = s => zakladki.flatMap(n => n.pola.filter(p => stronaZakladki(n) + p[0] === s).map(p => [n, p]));
+function rysujPola(strona) {
+  strona.querySelector(".moje")?.remove();
+  const pola = polaStrony(+strona.dataset.pageNumber);
+  if (!pola.length) return;
+  const warstwa = el("div", { className: "moje" });
+  for (const [n, p] of pola) {
+    const d = el("div", { className: n.kom ? "pole z-kom" : "pole" });
+    d.style.cssText = `left:${p[1] * 100}%;top:${p[2] * 100}%;width:${(p[3] - p[1]) * 100}%;height:${(p[4] - p[2]) * 100}%`;
+    warstwa.append(d);
+    if (n.kom && p === n.pola[0]) {
+      const b = el("button", { className: "dymek", title: n.kom, onclick: () => otworzEdytor(n) });
+      b.setAttribute("aria-label", "Pokaż komentarz");
+      b.style.top = p[2] * 100 + "%";
+      warstwa.append(b);
+    }
+  }
+  strona.append(warstwa);
 }
-$("b-zakladka").onclick = () => gotowe && przelaczZakladke(viewer.currentPageNumber);
+eventBus.on("pagerendered", ({ source }) => gotowe && rysujPola(source.div));
+kontener.addEventListener("click", e => {
+  const strona = e.target.closest(".page");
+  if (!strona || e.target.closest("a, button") || !getSelection().isCollapsed) return;
+  const o = strona.getBoundingClientRect(), x = (e.clientX - o.left) / o.width, y = (e.clientY - o.top) / o.height;
+  const traf = polaStrony(+strona.dataset.pageNumber).find(([, p]) => x >= p[1] && x <= p[3] && y >= p[2] && y <= p[4]);
+  if (traf) otworzEdytor(traf[0]);
+});
+
+// menu przy zaznaczonym tekście
+function czytajZaznaczenie() {
+  const sel = getSelection();
+  if (sel.isCollapsed || !sel.rangeCount) return null;
+  const zakres = sel.getRangeAt(0), wspolny = zakres.commonAncestorContainer;
+  const korzen = wspolny.nodeType === Node.TEXT_NODE ? wspolny.parentNode : wspolny;
+  if (!kontener.contains(korzen)) return null;
+  const chodzik = document.createTreeWalker(korzen, NodeFilter.SHOW_TEXT);
+  const pola = [];
+  let dol = null;
+  while (chodzik.nextNode()) {
+    const w = chodzik.currentNode;
+    if (!zakres.intersectsNode(w) || !w.data.trim() || !w.parentElement.closest(".textLayer")) continue;
+    const r = document.createRange();
+    r.setStart(w, w === zakres.startContainer ? zakres.startOffset : 0);
+    r.setEnd(w, w === zakres.endContainer ? zakres.endOffset : w.length);
+    const strona = w.parentElement.closest(".page"), nr = +strona.dataset.pageNumber, o = strona.getBoundingClientRect();
+    for (const q of r.getClientRects()) {
+      if (q.width < 1 || q.height < 1) continue;
+      dol = q;
+      const p = [nr, (q.left - o.left) / o.width, (q.top - o.top) / o.height, (q.right - o.left) / o.width, (q.bottom - o.top) / o.height];
+      const u = pola.at(-1), h = u && Math.min(u[4] - u[2], p[4] - p[2]);
+      // kawałki tej samej linii łączymy w jedno pole
+      if (u && u[0] === nr && Math.min(u[4], p[4]) - Math.max(u[2], p[2]) > h / 2 && p[1] - u[3] < .05 && p[1] >= u[1])
+        pola[pola.length - 1] = [nr, u[1], Math.min(u[2], p[2]), Math.max(u[3], p[3]), Math.max(u[4], p[4])];
+      else pola.push(p);
+    }
+  }
+  if (!pola.length) return null;
+  const strona = pola[0][0];
+  const tekst = sel.toString().replace(/\s+/g, " ").replace(/^[\s•]+/, "").trim();
+  return { dol, szkic: nowaZakladka(strona, {
+    tekst: tekst.length > 300 ? tekst.slice(0, 300) + "…" : tekst,
+    pola: pola.map(([s, ...p]) => [s - strona, ...p.map(v => +v.toFixed(5))]),
+  }) };
+}
+let szkic = null, mysz = false, zwlokaMenu;
+function pokazMenu() {
+  const z = gotowe && !mysz && !$("edytor").open ? czytajZaznaczenie() : null;
+  szkic = z?.szkic ?? null;
+  const m = $("menu-zazn");
+  m.hidden = !z;
+  if (!z) return;
+  // pod zaznaczeniem, bo nad nim telefony pokazują własne menu
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, (z.dol.left + z.dol.right - w) / 2)) + "px";
+  m.style.top = Math.max(zapas(), Math.min(innerHeight - h - 8, z.dol.bottom + 12)) + "px";
+}
+const menuZaChwile = () => { clearTimeout(zwlokaMenu); zwlokaMenu = setTimeout(pokazMenu, 250); };
+document.addEventListener("selectionchange", menuZaChwile);
+addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.target.closest("#menu-zazn")) { mysz = true; $("menu-zazn").hidden = true; } });
+addEventListener("pointerup", () => { mysz = false; menuZaChwile(); });
+addEventListener("pointercancel", () => { mysz = false; });
+kontener.addEventListener("scroll", () => { if (!$("menu-zazn").hidden) menuZaChwile(); });
+$("menu-zazn").onpointerdown = e => e.preventDefault();   // nie gub zaznaczenia
+const zamknijMenu = () => { getSelection().removeAllRanges(); $("menu-zazn").hidden = true; szkic = null; };
+$("m-zakladka").onclick = () => { if (szkic) { zakladki.push(szkic); zapiszZakladki(); } zamknijMenu(); };
+$("m-komentarz").onclick = () => { const n = szkic; zamknijMenu(); if (n) otworzEdytor(n); };
+
+// okno komentarza
+let edytowana = null;
+function otworzEdytor(n) {
+  edytowana = n;
+  const s = stronaZakladki(n);
+  $("e-cytat").textContent = n.tekst || `Strona ${s}`;
+  $("e-kom").value = n.kom;
+  $("e-usun").hidden = !zakladki.some(x => x.id === n.id);
+  $("edytor").showModal();
+  $("e-kom").focus();
+}
+$("e-forma").onsubmit = e => {
+  e.preventDefault();
+  const zmieniona = { ...edytowana, kom: $("e-kom").value.trim() };
+  zakladki = [...zakladki.filter(x => x.id !== zmieniona.id), zmieniona];
+  zapiszZakladki();
+  $("edytor").close();
+};
+$("e-kom").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("e-forma").requestSubmit(); } };
+$("e-anuluj").onclick = () => $("edytor").close();
+$("e-usun").onclick = () => { if (usunZakladke(edytowana)) $("edytor").close(); };
+
 function karta(wlasne) {
   $("k-spis").setAttribute("aria-selected", !wlasne);
   $("k-zakladki").setAttribute("aria-selected", wlasne);
@@ -203,7 +351,7 @@ eventBus.on("updateviewarea", ({ location: l }) => {
 });
 eventBus.on("pagechanging", ({ pageNumber }) => {
   $("strona").value = pageNumber;
-  $("b-zakladka").setAttribute("aria-pressed", zakladki.includes(pageNumber));
+  stanIkony();
 });
 
 // ---------- powiększenie ----------
@@ -262,6 +410,7 @@ $("b-motyw").onclick = () => {
   try { localStorage.setItem("egzamin.motyw", m); } catch { /* tryb prywatny */ }
 };
 addEventListener("keydown", e => {
+  if ($("edytor").open) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("fraza").focus(); $("fraza").select(); return; }
   if (e.key === "Escape") {
     if (document.activeElement === $("fraza")) { $("fraza").value = ""; szukaj(""); }
@@ -293,7 +442,7 @@ try {
   const zapisane = m && m.strona <= pdf.numPages ? m : null;
   const toSamo = zapisane && hash === "#z" + pamiec.czytaj("zagadnienie", 0);
   if (zapisane && (!hash || toSamo)) idzDokladnie(zapisane); else zHasha();
-  pokazZakladki();
+  wczytajZakladki();
   $("ladowanie").hidden = true;
   kontener.focus({ preventScroll: true });
   viewer.update();
