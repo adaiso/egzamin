@@ -32,9 +32,12 @@ const umiem = new Set(pamiec.czytaj("umiem", []));
 let zakladki = pamiec.czytaj("zakladki", []);   // numery stron
 
 // ---------- nawigacja ----------
-const idzDo = m => viewer.scrollPageIntoView({ pageNumber: m.strona, destArray: [null, { name: "XYZ" }, m.x ?? null, m.y ?? null, null] });
+// Górny pasek unosi się nad kartkami, więc po skoku cofamy widok o jego wysokość.
+const zapas = () => document.querySelector("header").getBoundingClientRect().bottom + 8;
+const idzDokladnie = m => viewer.scrollPageIntoView({ pageNumber: m.strona, destArray: [null, { name: "XYZ" }, m.x ?? null, m.y ?? null, null] });
+const idzDo = m => { idzDokladnie(m); kontener.scrollTop -= zapas(); };
 // skok do nagłówka z małym zapasem u góry, żeby go nie ucinało
-const idzDoNaglowka = n => idzDo({ strona: n.strona, y: Number.isFinite(n.y) ? n.y + 16 : null });
+const idzDoNaglowka = n => idzDo({ strona: n.strona, y: Number.isFinite(n.y) ? n.y + 6 : null });
 const zamknijNaWaskim = () => { if (waski.matches) document.body.classList.add("bez-panelu"); };
 
 let powrot = null;
@@ -44,11 +47,17 @@ function zapamietajPowrot() {
   $("b-wroc").querySelector("span").textContent = powrot.strona;
   $("b-wroc").hidden = false;
 }
-$("b-wroc").onclick = () => { idzDo(powrot); $("b-wroc").hidden = true; };
+$("b-wroc").onclick = () => { idzDokladnie(powrot); $("b-wroc").hidden = true; };
 
 // odnośniki w samym PDF-ie (źródła, „zagadnienie 39”): zapamiętaj, skąd skoczono
 const skokWPdf = linkService.goToDestination.bind(linkService);
-linkService.goToDestination = dest => { zapamietajPowrot(); return skokWPdf(dest); };
+linkService.goToDestination = async dest => { zapamietajPowrot(); await skokWPdf(dest); kontener.scrollTop -= zapas(); };
+const pokazWynik = findController.scrollMatchIntoView.bind(findController);
+findController.scrollMatchIntoView = arg => {
+  const przed = kontener.scrollTop;
+  pokazWynik(arg);
+  if (kontener.scrollTop !== przed) kontener.scrollTop -= zapas();
+};
 
 function otworzZagadnienie(z) { if (z) { idzDoNaglowka(z); zamknijNaWaskim(); } }
 const sasiad = o => biezace ? zagadnienia[zagadnienia.indexOf(biezace) + o] : (o > 0 ? zagadnienia[0] : null);
@@ -60,7 +69,7 @@ $("b-losuj").onclick = () => {
 };
 $("strona").onchange = e => {
   const n = parseInt(e.target.value, 10);
-  if (n >= 1 && n <= viewer.pagesCount) viewer.currentPageNumber = n;
+  if (n >= 1 && n <= viewer.pagesCount) idzDo({ strona: n });
   e.target.value = viewer.currentPageNumber;
 };
 $("strona").onfocus = e => e.target.select();
@@ -164,7 +173,13 @@ eventBus.on("updateviewarea", ({ location: l }) => {
   miejsce = { strona: l.pageNumber, x: l.left, y: l.top };
   pamiec.pisz("miejsce", miejsce);
   // nagłówek „minięty”, gdy jest powyżej ok. 1/7 strony od górnej krawędzi widoku
-  const miniety = p => p.strona < l.pageNumber || (p.strona === l.pageNumber && p.y >= l.top - 120);
+  // liczy się to, co widać pod paskiem, a nie to, co jest za nim
+  const linia = kontener.getBoundingClientRect().top + zapas() + 20;
+  const gorna = n => viewer.getPageView(n - 1).div.getBoundingClientRect().top;
+  let strona = l.pageNumber;
+  while (strona < viewer.pagesCount && gorna(strona + 1) <= linia) strona++;
+  const gora = viewer.getPageView(strona - 1).viewport.viewBox[3] - (linia - gorna(strona)) / (viewer.currentScale * 96 / 72);
+  const miniety = p => p.strona < strona || (p.strona === strona && p.y >= gora - 120);
   const z = zagadnienia.findLast(miniety) ?? null;
   const pod = z?.pod.findLast(miniety);
   document.querySelector(".pod a.tu")?.classList.remove("tu");
@@ -172,6 +187,7 @@ eventBus.on("updateviewarea", ({ location: l }) => {
   if (z !== biezace) {
     if (biezace) { biezace.li.classList.remove("biezace", "otwarte"); biezace.strzalka.setAttribute("aria-expanded", "false"); }
     biezace = z;
+    pamiec.pisz("zagadnienie", z?.nr ?? 0);
     if (z) {
       z.li.classList.add("biezace", "otwarte");
       z.strzalka.setAttribute("aria-expanded", "true");
@@ -235,6 +251,10 @@ $("b-menu").onclick = () => {
   const ukryty = document.body.classList.toggle("bez-panelu");
   if (!waski.matches) pamiec.pisz("panel", !ukryty);
 };
+$("b-szukaj").onclick = () => {
+  if (document.body.classList.toggle("szukanie")) $("fraza").focus();
+  else { $("fraza").value = ""; szukaj(""); }
+};
 $("zaslona").onclick = zamknijNaWaskim;
 $("b-motyw").onclick = () => {
   const m = document.documentElement.dataset.motyw === "ciemny" ? "jasny" : "ciemny";
@@ -271,8 +291,8 @@ try {
   const hash = location.hash;
   // zwykłe odświeżenie: wróć dokładnie tam, gdzie było; link do innego zagadnienia: idź do niego
   const zapisane = m && m.strona <= pdf.numPages ? m : null;
-  const toSamo = zapisane && hash === "#z" + zagadnienieStrony(zapisane.strona)?.nr;
-  if (zapisane && (!hash || toSamo)) idzDo(zapisane); else zHasha();
+  const toSamo = zapisane && hash === "#z" + pamiec.czytaj("zagadnienie", 0);
+  if (zapisane && (!hash || toSamo)) idzDokladnie(zapisane); else zHasha();
   pokazZakladki();
   $("ladowanie").hidden = true;
   kontener.focus({ preventScroll: true });
