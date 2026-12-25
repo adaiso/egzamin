@@ -404,15 +404,28 @@ $("b-szukaj").onclick = () => {
   else { $("fraza").value = ""; szukaj(""); }
 };
 $("zaslona").onclick = zamknijNaWaskim;
-$("b-motyw").onclick = () => {
-  const m = document.documentElement.dataset.motyw === "ciemny" ? "jasny" : "ciemny";
+const wyglad = $("wyglad");
+const pokazWyglad = tak => { wyglad.hidden = !tak; $("b-motyw").setAttribute("aria-expanded", tak); };
+$("b-motyw").onclick = () => pokazWyglad(wyglad.hidden);
+addEventListener("pointerdown", e => { if (!e.target.closest("#wyglad, #b-motyw")) pokazWyglad(false); });
+wyglad.onsubmit = e => e.preventDefault();
+wyglad.elements.motyw.value = document.documentElement.dataset.motyw;
+$("ziarno").value = pamiec.czytaj("ziarno", 0);
+const opisZiarna = () => { const v = +$("ziarno").value; $("ziarno-opis").textContent = v ? v + "%" : "wył."; };
+opisZiarna();
+wyglad.oninput = () => {
+  const m = wyglad.elements.motyw.value, z = +$("ziarno").value;
   document.documentElement.dataset.motyw = m;
+  document.documentElement.style.setProperty("--ziarno", z / 400);
+  opisZiarna();
+  pamiec.pisz("ziarno", z);
   try { localStorage.setItem("egzamin.motyw", m); } catch { /* tryb prywatny */ }
 };
 addEventListener("keydown", e => {
   if ($("edytor").open) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("fraza").focus(); $("fraza").select(); return; }
   if (e.key === "Escape") {
+    if (!wyglad.hidden) { pokazWyglad(false); $("b-motyw").focus(); return; }
     if (document.activeElement === $("fraza")) { $("fraza").value = ""; szukaj(""); }
     zamknijNaWaskim();
     kontener.focus();

@@ -6,6 +6,7 @@
   --tekst: #18202b; --cichy: #525b68; --linia: rgb(20 40 80 / .1);
   --glowny: #1d4f91; --nacisk: rgb(30 70 140 / .09); --wybrane: rgb(255 255 255 / .85);
   --akcent: #b84f13; --ziel: #2a8a55; color-scheme: light;
+  --szum: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -.75'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23s)'/%3E%3C/svg%3E");
 }
 :root[data-motyw="ciemny"] {
   --tlo: #0a0d13; --plama1: #17305a; --plama2: #3a2230; --plama3: #12352f;
@@ -14,6 +15,15 @@
   --tekst: #e9edf3; --cichy: #a9b3c1; --linia: rgb(255 255 255 / .1);
   --glowny: #a5c9ff; --nacisk: rgb(255 255 255 / .09); --wybrane: rgb(255 255 255 / .15);
   --akcent: #ff9d66; --ziel: #63cf93; color-scheme: dark;
+  --szum: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2 0 0 0 -.75'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+:root[data-motyw="sepia"] {
+  --tlo: #e6d9c0; --plama1: #efd3a4; --plama2: #e3bfa0; --plama3: #d5d2ae;
+  --szklo: rgb(253 246 232 / .66); --pelne: #fbf4e6;
+  --blask: rgb(255 252 243 / .95); --krawedz: rgb(90 60 20 / .13); --cien: rgb(90 60 20 / .2);
+  --tekst: #35291a; --cichy: #6b5a43; --linia: rgb(90 60 20 / .14);
+  --glowny: #7d4a12; --nacisk: rgb(120 80 30 / .11); --wybrane: rgb(255 251 241 / .85);
+  --akcent: #a8430c; --ziel: #5d7d2f;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -39,7 +49,7 @@ button:hover, .przycisk:hover { background: var(--nacisk); }
 button:active, .przycisk:active { transform: scale(.93); }
 button:disabled { opacity: .3; cursor: default; background: none; }
 :focus-visible { outline: 2px solid var(--glowny); outline-offset: 1px; }
-#viewerContainer:focus-visible, #viewer:focus-visible, .pdfViewer .page:focus-visible { outline: none; }
+#viewerContainer:focus-visible, #viewer:focus-visible, .textLayer:focus-visible, .pdfViewer .page:focus-visible { outline: none; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 input[type="search"] { background: var(--nacisk); border: 0; border-radius: 999px; padding: 0 14px; height: 36px; min-width: 0; }
 input::placeholder { color: var(--cichy); opacity: 1; }
@@ -105,11 +115,32 @@ header { position: absolute; top: 12px; left: 12px; right: 24px; z-index: 3; dis
 #b-zakladka[aria-pressed="true"] { color: var(--akcent); }
 #b-zakladka[aria-pressed="true"] svg { fill: currentColor; }
 
+/* wygląd */
+#wyglad { position: absolute; top: 70px; right: 24px; z-index: 4; width: 290px; padding: 14px; border-radius: 24px; }
+#wyglad fieldset { border: 0; margin: 0 0 14px; padding: 0; display: flex; gap: 8px; }
+#wyglad legend { padding: 0 0 8px; font-size: 13px; color: var(--cichy); }
+#wyglad fieldset label { flex: 1; cursor: pointer; }
+#wyglad input[type="radio"] { position: absolute; opacity: 0; }
+#wyglad fieldset span { display: grid; place-items: center; height: 46px; border-radius: 14px; border: 1px solid var(--krawedz); font-size: 14px; font-weight: 600; }
+.m-jasny span { background: #fff; color: #18202b; }
+.m-sepia span { background: #f6ead2; color: #35291a; }
+.m-ciemny span { background: #1a1a1a; color: #e9edf3; }
+#wyglad input:checked + span { box-shadow: 0 0 0 2px var(--glowny); }
+#wyglad input:focus-visible + span { outline: 2px solid var(--akcent); outline-offset: 3px; }
+#wyglad > label { display: flex; justify-content: space-between; font-size: 13px; color: var(--cichy); }
+#ziarno { width: 100%; margin: 10px 0 2px; accent-color: var(--glowny); }
+
 /* kartki */
 #viewerContainer { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cichy) transparent; }
 #viewer { padding: 66px 0 74px; }
 .pdfViewer .page { border: 0; margin: 14px auto; border-radius: 10px; box-shadow: 0 8px 30px -10px var(--cien), 0 1px 3px var(--cien); }
 .pdfViewer .page .canvasWrapper { border-radius: 10px; }
+/* papier: barwa sepii i ziarno leżą na obrazie kartki, sam PDF jest nietknięty */
+.pdfViewer .page .canvasWrapper::before, .pdfViewer .page .canvasWrapper::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.pdfViewer .page .canvasWrapper::before { display: none; z-index: 1; background: #f6ead2; mix-blend-mode: multiply; }
+[data-motyw="sepia"] .pdfViewer .page .canvasWrapper::before { display: block; }
+[data-motyw="sepia"] .pdfViewer .page { background-color: #f6ead2; }
+.pdfViewer .page .canvasWrapper::after { z-index: 2; background: var(--szum); opacity: var(--ziarno, 0); }
 [data-motyw="ciemny"] .pdfViewer .page { background-color: #1a1a1a; }
 [data-motyw="ciemny"] .pdfViewer .page canvas { filter: invert(.9) hue-rotate(180deg); }
 [data-motyw="ciemny"] .textLayer { mix-blend-mode: normal; }
@@ -153,6 +184,7 @@ footer label { color: var(--cichy); white-space: nowrap; font-size: 14px; font-v
 @media (max-width: 860px) {
   #panel { position: absolute; inset: 0 auto 0 0; width: min(330px, 86vw); margin: 8px 0 8px 8px; }
   body.bez-panelu #panel { margin-left: -100vw; }
+  #wyglad { top: 62px; right: 8px; }
   #zaslona { position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / .25); opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
   body:not(.bez-panelu) #zaslona { opacity: 1; visibility: visible; }
   main { position: absolute; inset: 0; }
@@ -169,4 +201,4 @@ footer label { color: var(--cichy); white-space: nowrap; font-size: 14px; font-v
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .szklo { background: var(--pelne); } }
 @media (prefers-reduced-transparency: reduce) { .szklo { background: var(--pelne); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media print { header, footer, #panel, #menu-zazn { display: none; } }
+@media print { header, footer, #panel, #menu-zazn, #wyglad { display: none; } }

@@ -7,12 +7,13 @@
 <title>Zagadnienia do egzaminu</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F3A5F'/><path d='M10 7h12v18l-6-5-6 5z' fill='white'/></svg>">
 <link rel="stylesheet" href="pdfjs/pdf_viewer.css">
-<link rel="stylesheet" href="styl.css?v=3">
+<link rel="stylesheet" href="styl.css?v=4">
 <script>
   // motyw ustawiany przed narysowaniem strony, żeby nie mignęła biel
   try {
     document.documentElement.dataset.motyw = localStorage.getItem("egzamin.motyw") ||
       (matchMedia("(prefers-color-scheme: dark)").matches ? "ciemny" : "jasny");
+    document.documentElement.style.setProperty("--ziarno", (localStorage.getItem("egzamin.ziarno") || 0) / 400);
   } catch { document.documentElement.dataset.motyw = "jasny"; }
 </script>
 </head>
@@ -48,9 +49,19 @@
   </div>
   <button id="b-szukaj" title="Szukaj" aria-label="Szukaj" aria-controls="szukaj"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
   <button id="b-zakladka" title="Dodaj zakładkę na tej stronie" aria-label="Zakładka na tej stronie" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>
-  <button id="b-motyw" title="Jasny / ciemny" aria-label="Zmień motyw"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  <button id="b-motyw" title="Wygląd" aria-label="Wygląd" aria-controls="wyglad" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
   <a id="b-pobierz" class="przycisk" href="egzamin.pdf" download="zagadnienia-egzamin.pdf" title="Pobierz PDF" aria-label="Pobierz PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </header>
+<form id="wyglad" class="szklo" aria-label="Wygląd" hidden>
+  <fieldset>
+    <legend>Motyw</legend>
+    <label class="m-jasny"><input type="radio" name="motyw" value="jasny"><span>Jasny</span></label>
+    <label class="m-sepia"><input type="radio" name="motyw" value="sepia"><span>Sepia</span></label>
+    <label class="m-ciemny"><input type="radio" name="motyw" value="ciemny"><span>Ciemny</span></label>
+  </fieldset>
+  <label for="ziarno">Ziarnistość papieru <output id="ziarno-opis"></output></label>
+  <input id="ziarno" type="range" min="0" max="100" step="5">
+</form>
     <div id="viewerContainer" tabindex="0"><div id="viewer" class="pdfViewer"></div></div>
     <div id="ladowanie">Wczytywanie… <progress id="lad-pasek" max="1"></progress></div>
     <button id="b-wroc" class="szklo" hidden>← Wróć do str. <span></span></button>
@@ -73,6 +84,6 @@
     <div><button type="button" id="e-usun">Usuń</button><button type="button" id="e-anuluj">Anuluj</button><button id="e-zapisz" title="Ctrl+Enter">Zapisz</button></div>
   </form>
 </dialog>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
