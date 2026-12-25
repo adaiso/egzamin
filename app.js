@@ -101,11 +101,8 @@ async function zbudujSpis(pdf) {
   for (const z of zagadnienia) {
     const a = el("a", { href: "#z" + z.nr, onclick: e => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); otworzZagadnienie(z); } },
       el("span", { className: "nr", textContent: z.nr }), el("span", { textContent: z.tytul }));
-    const pole = el("input", { type: "checkbox", checked: umiem.has(z.nr), title: "Umiem", onchange: () => {
-      pole.checked ? umiem.add(z.nr) : umiem.delete(z.nr);
-      pamiec.pisz("umiem", [...umiem]);
-      postep();
-    } });
+    const pole = el("input", { type: "checkbox", checked: umiem.has(z.nr), title: "Umiem", onchange: () => zmienUmiem(z.nr, pole.checked) });
+    z.pole = pole;
     pole.setAttribute("aria-label", `Umiem zagadnienie ${z.nr}`);
     const strzalka = el("button", { title: "Pokaż podrozdziały", onclick: () => strzalka.setAttribute("aria-expanded", z.li.classList.toggle("otwarte")) });
     strzalka.setAttribute("aria-label", `Podrozdziały zagadnienia ${z.nr}`);
@@ -122,13 +119,43 @@ async function zbudujSpis(pdf) {
   }
   postep();
 }
+function zmienUmiem(nr, tak) {
+  tak ? umiem.add(nr) : umiem.delete(nr);
+  pamiec.pisz("umiem", [...umiem]);
+  postep();
+}
 function postep() {
   const ile = zagadnienia.filter(z => umiem.has(z.nr)).length;
-  for (const z of zagadnienia) z.li.classList.toggle("umiem", umiem.has(z.nr));
+  for (const z of zagadnienia) {
+    const tak = umiem.has(z.nr);
+    z.li.classList.toggle("umiem", tak);
+    z.pole.checked = tak;
+    if (z.karta) z.karta.querySelector(".p-umiem input").checked = tak;
+  }
   $("pasek").max = zagadnienia.length || 1;
   $("pasek").value = ile;
   $("postep-opis").textContent = `umiem ${ile} z ${zagadnienia.length}`;
+  plan();
 }
+
+// ---------- plan do egzaminu ----------
+$("data-egz").value = pamiec.czytaj("data", "2027-01-26");
+$("data-egz").onchange = () => { pamiec.pisz("data", $("data-egz").value); plan(); };
+function plan() {
+  const dzis = new Date().toLocaleDateString("sv-SE");   // RRRR-MM-DD czasu lokalnego
+  const dni = Math.round((Date.parse($("data-egz").value) - Date.parse(dzis)) / 864e5);
+  const zostalo = zagadnienia.filter(z => !umiem.has(z.nr)).length;
+  // cel liczony raz dziennie, żeby nie malał w trakcie nauki
+  let start = pamiec.czytaj("dzien", null);
+  if (start?.data !== dzis) pamiec.pisz("dzien", start = { data: dzis, zostalo });
+  const [a, b] = ($("plan-dni").textContent = "", $("plan-dzis").textContent = "", [$("plan-dni"), $("plan-dzis")]);
+  if (Number.isNaN(dni)) { a.textContent = "Ustaw datę egzaminu"; return; }
+  if (dni < 0) { a.textContent = "Egzamin już był"; return; }
+  if (dni === 0) { a.textContent = "Egzamin dziś"; b.textContent = "powodzenia!"; return; }
+  a.textContent = `${dni} ${dni === 1 ? "dzień" : "dni"} do egzaminu`;
+  b.textContent = zostalo ? `plan na dziś: ${Math.max(0, start.zostalo - zostalo)} z ${Math.ceil(start.zostalo / dni)}` : "wszystko umiesz";
+}
+document.addEventListener("visibilitychange", () => { if (gotowe && !document.hidden) plan(); });
 const uprosc = s => s.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
 $("filtr").oninput = () => {
   const f = uprosc($("filtr").value.trim());
@@ -143,7 +170,7 @@ const zagadnienieStrony = s => zagadnienia.findLast(z => z.strona <= s);
 const stronaZakladki = n => (zagadnienia.find(z => z.nr === n.zag)?.strona ?? 1) + n.przes;
 const nowaZakladka = (strona, reszta = {}) => {
   const z = zagadnienieStrony(strona);
-  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), zag: z?.nr ?? 0, przes: strona - (z?.strona ?? 1), tekst: "", kom: "", pola: [], ...reszta };
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), zag: z?.nr ?? 0, przes: strona - (z?.strona ?? 1), tekst: "", kom: "", pola: [], czas: Date.now(), ...reszta };
 };
 const zakladkaStrony = s => zakladki.find(n => !n.pola.length && stronaZakladki(n) === s);
 function wczytajZakladki() {
@@ -194,6 +221,47 @@ $("b-zakladka").onclick = () => {
   const s = viewer.currentPageNumber, jest = zakladkaStrony(s);
   if (jest) usunZakladke(jest);
   else { zakladki.push(nowaZakladka(s)); zapiszZakladki(); }
+};
+
+// eksport i import
+$("b-eksport").onclick = () => {
+  const dane = { format: "egzamin-notatki", wersja: 1, notatki: zakladki, umiem: [...umiem], data: $("data-egz").value };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(dane, null, 1)], { type: "application/json" }));
+  el("a", { href: url, download: `egzamin-notatki-${new Date().toLocaleDateString("sv-SE")}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("kopia-opis").textContent = `Zapisano plik (zakładek: ${zakladki.length}).`;
+};
+const napis = v => typeof v === "string" ? v : "";
+function sprawdzZakladke(n) {
+  if (!n || !napis(n.id) || !Number.isInteger(n.zag) || !Number.isInteger(n.przes) || n.przes < 0) return null;
+  const pola = (Array.isArray(n.pola) ? n.pola : []).filter(p => Array.isArray(p) && p.length === 5 && p.every(Number.isFinite));
+  return { id: n.id, zag: n.zag, przes: n.przes, tekst: napis(n.tekst), kom: napis(n.kom), pola, czas: Number.isFinite(n.czas) ? n.czas : 0 };
+}
+$("b-import").onclick = () => $("plik").click();
+$("plik").onchange = async () => {
+  const plik = $("plik").files[0];
+  $("plik").value = "";
+  if (!plik) return;
+  try {
+    const dane = JSON.parse(await plik.text());
+    if (dane?.format !== "egzamin-notatki" || !Array.isArray(dane.notatki)) throw new Error("inny format");
+    // scalamy: nic nie znika, a przy tej samej zakładce wygrywa nowsza wersja
+    let nowe = 0, zmienione = 0;
+    for (const n of dane.notatki.map(sprawdzZakladke).filter(Boolean)) {
+      const i = zakladki.findIndex(x => x.id === n.id);
+      if (i < 0) { zakladki.push(n); nowe++; }
+      else if (n.czas > (zakladki[i].czas ?? 0)) { zakladki[i] = n; zmienione++; }
+    }
+    for (const nr of Array.isArray(dane.umiem) ? dane.umiem : []) if (zagadnienia.some(z => z.nr === nr)) umiem.add(nr);
+    pamiec.pisz("umiem", [...umiem]);
+    if (/^\d{4}-\d\d-\d\d$/.test(dane.data)) { $("data-egz").value = dane.data; pamiec.pisz("data", dane.data); }
+    zapiszZakladki();
+    postep();
+    $("kopia-opis").textContent = `Wczytano. Nowe: ${nowe}, zaktualizowane: ${zmienione}.`;
+  } catch (blad) {
+    console.info(blad);
+    $("kopia-opis").textContent = "To nie jest plik z notatkami z tej strony.";
+  }
 };
 
 // podświetlenia na kartkach
@@ -297,7 +365,7 @@ function otworzEdytor(n) {
 }
 $("e-forma").onsubmit = e => {
   e.preventDefault();
-  const zmieniona = { ...edytowana, kom: $("e-kom").value.trim() };
+  const zmieniona = { ...edytowana, kom: $("e-kom").value.trim(), czas: Date.now() };
   zakladki = [...zakladki.filter(x => x.id !== zmieniona.id), zmieniona];
   zapiszZakladki();
   $("edytor").close();
@@ -309,7 +377,8 @@ $("e-usun").onclick = () => { if (usunZakladke(edytowana)) $("edytor").close(); 
 function karta(wlasne) {
   $("k-spis").setAttribute("aria-selected", !wlasne);
   $("k-zakladki").setAttribute("aria-selected", wlasne);
-  $("spis").hidden = $("filtr").hidden = $("postep").hidden = wlasne;
+  $("spis").hidden = $("filtr").hidden = $("postep").hidden = $("plan").hidden = $("b-pigulki").hidden = wlasne;
+  $("kopia").hidden = !wlasne;
   $("zakladki").hidden = !wlasne;
 }
 $("k-spis").onclick = () => karta(false);
@@ -355,13 +424,25 @@ eventBus.on("pagechanging", ({ pageNumber }) => {
 });
 
 // ---------- powiększenie ----------
+// Na wąskim ekranie kartka wystaje poza ekran o białe marginesy (po 2,15 z 2,5 cm), więc tekst jest większy.
+const MARGINES = 61;
+const dopasuj = () => {
+  if (!waski.matches) { viewer.currentScaleValue = "auto"; return; }
+  const szer = viewer.getPageView(0).viewport.viewBox[2] - 2 * MARGINES;
+  viewer.currentScale = kontener.clientWidth / (szer * 96 / 72);
+};
+const ustawSkale = () => {
+  const s = waski.matches ? "auto" : pamiec.czytaj("skala", "auto");
+  if (s === "auto") dopasuj(); else viewer.currentScaleValue = s;
+};
+waski.addEventListener("change", () => gotowe && ustawSkale());
 eventBus.on("scalechanging", ({ scale, presetValue }) => {
   $("b-dopasuj").textContent = Math.round(scale * 100) + "%";
-  if (gotowe) pamiec.pisz("skala", presetValue || scale);
+  if (gotowe && !waski.matches) pamiec.pisz("skala", presetValue || scale);
 });
 $("b-mniej").onclick = () => viewer.decreaseScale();
 $("b-wiecej").onclick = () => viewer.increaseScale();
-$("b-dopasuj").onclick = () => { viewer.currentScaleValue = "auto"; };
+$("b-dopasuj").onclick = dopasuj;
 kontener.addEventListener("wheel", e => {
   if (!e.ctrlKey) return;
   e.preventDefault();
@@ -372,7 +453,7 @@ new ResizeObserver(() => {
   clearTimeout(czekaj);
   czekaj = setTimeout(() => {
     if (!gotowe) return;
-    if (viewer.currentScaleValue === "auto") viewer.currentScaleValue = "auto";
+    if (waski.matches || viewer.currentScaleValue === "auto") dopasuj();
     viewer.update();
   }, 120);
 }).observe(kontener);
@@ -422,7 +503,7 @@ wyglad.oninput = () => {
   try { localStorage.setItem("egzamin.motyw", m); } catch { /* tryb prywatny */ }
 };
 addEventListener("keydown", e => {
-  if ($("edytor").open) return;
+  if (document.querySelector("dialog[open]")) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); $("fraza").focus(); $("fraza").select(); return; }
   if (e.key === "Escape") {
     if (!wyglad.hidden) { pokazWyglad(false); $("b-motyw").focus(); return; }
@@ -436,18 +517,92 @@ addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") { e.preventDefault(); $("b-pop").click(); }
 });
 
+// ---------- powtórka w pigułce ----------
+// Ramki są wycinane wprost z kartek PDF-a: szukamy granatowego paska tytułu i jasnego tła pod nim.
+let dokument = null;
+const blisko = (d, i, [r, g, b]) => Math.abs(d[i] - r) < 14 && Math.abs(d[i + 1] - g) < 14 && Math.abs(d[i + 2] - b) < 14;
+const GRANAT = [31, 58, 95], TLO_RAMKI = [233, 239, 247];
+function znajdzRamke(cv) {
+  const { width: w, height: h } = cv, d = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  for (let y = 0; y < h; y++) {
+    let x0 = -1, x1 = -1, ile = 0;
+    for (let x = 0; x < w; x++) if (blisko(d, (y * w + x) * 4, GRANAT)) { if (x0 < 0) x0 = x; x1 = x; ile++; }
+    if (ile < w * .6) continue;
+    const x = x0 + Math.round(w * .006);
+    const kolor = (k, c) => blisko(d, (k * w + x) * 4, c);
+    let k = y;
+    while (k < h && kolor(k, GRANAT)) k++;
+    while (k < h && !kolor(k, TLO_RAMKI) && k < y + h * .05) k++;
+    const poczatek = k;
+    while (k < h && kolor(k, TLO_RAMKI)) k++;
+    if (k - poczatek < h * .03) continue;
+    const zapas = Math.ceil(w * .002);
+    return { x: x0 - zapas, y: y - zapas, w: x1 - x0 + 1 + 2 * zapas, h: k - y + 2 * zapas };
+  }
+  return null;
+}
+async function rysujPigulke(z) {
+  if (z.narysowana) return;
+  z.narysowana = true;
+  const ramka = z.karta.querySelector(".p-obraz");
+  try {
+    const strona = await dokument.getPage(z.strona), baza = strona.getViewport({ scale: 1 });
+    const szer = ramka.clientWidth * Math.min(Math.max(devicePixelRatio, 1.5), 2.5);
+    const viewport = strona.getViewport({ scale: szer / (baza.width * 16 / 21) });
+    const cala = el("canvas", { width: Math.floor(viewport.width), height: Math.floor(viewport.height) });
+    await strona.render({ canvas: cala, viewport }).promise;
+    const r = znajdzRamke(cala);
+    if (!r) { ramka.replaceChildren(el("p", { textContent: "To zagadnienie nie ma jeszcze opracowania." })); ramka.classList.add("brak"); return; }
+    const cv = el("canvas", { width: r.w, height: r.h });
+    cv.getContext("2d").drawImage(cala, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    cala.width = cala.height = 0;   // od razu zwalnia pamięć
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", `W pigułce: ${z.tytul}`);
+    ramka.style.aspectRatio = `${r.w} / ${r.h}`;
+    ramka.replaceChildren(cv);
+    ramka.classList.add("gotowa");
+  } catch (blad) { console.error(blad); z.narysowana = false; }
+}
+const patrzy = new IntersectionObserver(wpisy => {
+  for (const w of wpisy) if (w.isIntersecting) rysujPigulke(zagadnienia.find(z => z.karta === w.target));
+}, { root: $("pigulki"), rootMargin: "700px 0px" });
+function filtrPigulek() {
+  const tylko = $("p-nieumiane").checked;
+  let widac = 0;
+  for (const z of zagadnienia) { z.karta.hidden = tylko && umiem.has(z.nr); widac += !z.karta.hidden; }
+  $("p-lista").classList.toggle("pusta", !widac);
+}
+$("b-pigulki").onclick = () => {
+  if (!gotowe) return;
+  if (!zagadnienia[0].karta) for (const z of zagadnienia) {
+    const pole = el("input", { type: "checkbox", checked: umiem.has(z.nr), onchange: () => zmienUmiem(z.nr, pole.checked) });
+    z.karta = el("article", {},
+      el("h2", { textContent: `${z.nr}. ${z.tytul}` }), el("div", { className: "p-obraz" }),
+      el("footer", {}, el("label", { className: "p-umiem" }, pole, " umiem"),
+        el("button", { className: "wyrozniony", textContent: "Całe zagadnienie", onclick: () => { $("pigulki").close(); otworzZagadnienie(z); } })));
+    $("p-lista").append(z.karta);
+  }
+  filtrPigulek();
+  $("pigulki").showModal();
+  for (const z of zagadnienia) patrzy.observe(z.karta);
+  zamknijNaWaskim();
+};
+$("p-nieumiane").onchange = filtrPigulek;
+$("p-zamknij").onclick = () => $("pigulki").close();
+$("pigulki").onclose = () => patrzy.disconnect();
+
 // ---------- start ----------
 try {
   const zadanie = pdfjsLib.getDocument({ url: "egzamin.pdf" });
   zadanie.onProgress = ({ loaded, total }) => { if (total) $("lad-pasek").value = Math.min(loaded / total, 1); };
-  const pdf = await zadanie.promise;
+  const pdf = dokument = await zadanie.promise;
   const strony = new Promise(ok => eventBus.on("pagesinit", ok, { once: true }));
   linkService.setDocument(pdf);
   viewer.setDocument(pdf);
   findController.setDocument(pdf);
   await Promise.all([strony, zbudujSpis(pdf)]);
   $("stron").textContent = pdf.numPages;
-  viewer.currentScaleValue = waski.matches ? "auto" : pamiec.czytaj("skala", "auto");
+  ustawSkale();
   const m = pamiec.czytaj("miejsce", null);
   gotowe = true;
   const hash = location.hash;

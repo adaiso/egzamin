@@ -7,7 +7,7 @@
 <title>Zagadnienia do egzaminu</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F3A5F'/><path d='M10 7h12v18l-6-5-6 5z' fill='white'/></svg>">
 <link rel="stylesheet" href="pdfjs/pdf_viewer.css">
-<link rel="stylesheet" href="styl.css?v=4">
+<link rel="stylesheet" href="styl.css?v=5">
 <script>
   // motyw ustawiany przed narysowaniem strony, żeby nie mignęła biel
   try {
@@ -27,6 +27,9 @@
       </div>
       <input id="filtr" type="search" placeholder="Filtruj po numerze lub tytule" aria-label="Filtruj zagadnienia" autocomplete="off">
       <div id="postep"><progress id="pasek" value="0" max="1"></progress><span id="postep-opis"></span><button id="b-losuj" title="Losuj zagadnienie, którego jeszcze nie umiesz">Losuj</button></div>
+      <div id="plan"><div><b id="plan-dni"></b><span id="plan-dzis"></span></div><input id="data-egz" type="date" title="Data egzaminu" aria-label="Data egzaminu"></div>
+      <button id="b-pigulki" class="wyrozniony">Powtórka „W pigułce”</button>
+      <div id="kopia" hidden><button id="b-eksport" class="wyrozniony">Eksportuj</button><button id="b-import" class="wyrozniony">Importuj</button><input id="plik" type="file" accept=".json,application/json" hidden><span id="kopia-opis" role="status">Zakładki, komentarze i postęp w jednym pliku.</span></div>
     </div>
     <ol id="spis"></ol>
     <ul id="zakladki" hidden></ul>
@@ -84,6 +87,10 @@
     <div><button type="button" id="e-usun">Usuń</button><button type="button" id="e-anuluj">Anuluj</button><button id="e-zapisz" title="Ctrl+Enter">Zapisz</button></div>
   </form>
 </dialog>
-<script type="module" src="app.js?v=4"></script>
+<dialog id="pigulki" aria-label="Powtórka w pigułce">
+  <div id="p-gora" class="szklo"><b>W pigułce</b><label><input type="checkbox" id="p-nieumiane"> tylko nieumiane</label><button id="p-zamknij" title="Zamknij (Esc)" aria-label="Zamknij"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="p-lista"></div>
+</dialog>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
