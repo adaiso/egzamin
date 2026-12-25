@@ -1,0 +1,92 @@
+:root {
+  --tlo: #e4e7eb; --pow: #ffffff; --tekst: #1d2530; --cichy: #5f6368; --linia: #d5dae0;
+  --glowny: #1f3a5f; --glowny-tlo: #e9eff7; --akcent: #c0581b; --ziel: #2e7d4f; color-scheme: light;
+}
+:root[data-motyw="ciemny"] {
+  --tlo: #101317; --pow: #1a1f26; --tekst: #e2e6eb; --cichy: #9aa3ae; --linia: #303843;
+  --glowny: #9dc0ec; --glowny-tlo: #263649; --akcent: #ee9560; --ziel: #6fc492; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--tlo); color: var(--tekst); font: 15px/1.4 system-ui, "Segoe UI", sans-serif; }
+button, input { font: inherit; color: inherit; }
+button, .przycisk { border: 0; background: none; border-radius: 6px; padding: 6px 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; color: inherit; }
+button:hover, .przycisk:hover { background: var(--glowny-tlo); }
+:focus-visible { outline: 2px solid var(--akcent); outline-offset: 1px; }
+#viewerContainer:focus-visible { outline: none; }
+header svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+input[type="search"], #strona { background: var(--tlo); border: 1px solid transparent; border-radius: 6px; padding: 6px 10px; min-width: 0; }
+progress { accent-color: var(--ziel); }
+
+header, footer { background: var(--pow); display: flex; align-items: center; gap: 4px; padding: 6px 10px; flex: none; z-index: 3; }
+header { border-bottom: 1px solid var(--linia); }
+#tytul { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+#szukaj { display: flex; align-items: center; gap: 2px; }
+#fraza { width: 230px; }
+#wyniki { color: var(--cichy); font-size: 13px; padding: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grupa { display: flex; align-items: center; }
+#b-dopasuj { min-width: 54px; font-size: 13px; font-variant-numeric: tabular-nums; }
+#b-zakladka[aria-pressed="true"] { color: var(--akcent); }
+#b-zakladka[aria-pressed="true"] svg { fill: currentColor; }
+
+#uklad { flex: 1; display: flex; min-height: 0; position: relative; }
+#panel { width: 340px; flex: none; background: var(--pow); border-right: 1px solid var(--linia); display: flex; flex-direction: column; min-height: 0; }
+body.bez-panelu #panel { display: none; }
+#panel-gora { padding: 10px; border-bottom: 1px solid var(--linia); display: grid; gap: 8px; }
+#karty { display: flex; gap: 4px; }
+#karty button { flex: 1; color: var(--cichy); }
+#karty button[aria-selected="true"] { background: var(--glowny-tlo); color: var(--glowny); font-weight: 600; }
+#postep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cichy); }
+#pasek { flex: 1; min-width: 0; height: 8px; }
+#b-losuj { color: var(--glowny); font-weight: 600; padding: 4px 8px; }
+#spis, #zakladki { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+.zag { display: flex; align-items: flex-start; border-radius: 6px; }
+.zag:hover { background: var(--glowny-tlo); }
+.zag a { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 7px 4px; color: inherit; text-decoration: none; }
+.zag .nr { width: 22px; flex: none; text-align: right; color: var(--cichy); font-variant-numeric: tabular-nums; }
+.zag input { margin: 10px 8px 0 4px; width: 16px; height: 16px; accent-color: var(--ziel); flex: none; cursor: pointer; }
+.umiem > .zag a { color: var(--cichy); }
+.biezace > .zag { background: var(--glowny-tlo); }
+.biezace > .zag a { color: var(--glowny); font-weight: 600; }
+.zag button { padding: 7px 4px; color: var(--cichy); width: 24px; }
+.zag button::before { content: "›"; transition: transform .15s; }
+.otwarte > .zag button::before { transform: rotate(90deg); }
+.pod { list-style: none; margin: 0 0 6px 52px; padding: 0; border-left: 1px solid var(--linia); display: none; }
+.otwarte > .pod { display: block; }
+.pod a { display: block; padding: 4px 8px 4px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--cichy); text-decoration: none; font-size: 14px; }
+.pod a:hover { color: var(--glowny); }
+.pod a.tu { color: var(--akcent); border-left-color: var(--akcent); }
+#zakladki li { display: flex; align-items: center; border-radius: 6px; }
+#zakladki li:hover { background: var(--glowny-tlo); }
+#zakladki a { flex: 1; min-width: 0; padding: 8px; color: inherit; text-decoration: none; }
+#zakladki small { display: block; color: var(--cichy); }
+#zakladki .pusto { padding: 12px; color: var(--cichy); }
+#zakladki .pusto:hover { background: none; }
+
+main { flex: 1; position: relative; min-width: 0; }
+#viewerContainer { position: absolute; inset: 0; overflow: auto; }
+.pdfViewer .page { border: 0; margin: 10px auto; box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
+[data-motyw="ciemny"] .pdfViewer .page { background-color: #1a1a1a; }
+[data-motyw="ciemny"] .pdfViewer .page canvas { filter: invert(.9) hue-rotate(180deg); }
+#ladowanie { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 20px; background: var(--tlo); }
+#b-wroc { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--glowny); color: var(--pow); padding: 8px 16px; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+#b-wroc span { margin-left: .3em; }
+
+footer { border-top: 1px solid var(--linia); justify-content: space-between; padding: 4px 10px; }
+footer label { color: var(--cichy); white-space: nowrap; }
+footer button span { margin: 0 6px; }
+#strona { width: 52px; text-align: center; padding: 3px; }
+
+@media (max-width: 860px) {
+  #panel { position: absolute; inset: 0 auto 0 0; width: min(340px, 88vw); z-index: 2; box-shadow: 2px 0 12px rgb(0 0 0 / .3); }
+  body:not(.bez-panelu) #zaslona { position: absolute; inset: 0; background: rgb(0 0 0 / .4); z-index: 1; }
+  .zoom { display: none; }
+  header { flex-wrap: wrap; padding: 4px 6px; }
+  #szukaj { order: 9; width: 100%; }
+  #fraza { flex: 1; width: auto; font-size: 16px; }
+  #filtr, #strona { font-size: 16px; }
+  .pdfViewer .page { margin: 6px auto; }
+}
+@media print { header, footer, #panel { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

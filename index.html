@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zagadnienia do egzaminu</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F3A5F'/><path d='M10 7h12v18l-6-5-6 5z' fill='white'/></svg>">
+<link rel="stylesheet" href="pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="styl.css">
+<script>
+  // motyw ustawiany przed narysowaniem strony, żeby nie mignęła biel
+  try {
+    document.documentElement.dataset.motyw = localStorage.getItem("egzamin.motyw") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "ciemny" : "jasny");
+  } catch { document.documentElement.dataset.motyw = "jasny"; }
+</script>
+</head>
+<body>
+<header>
+  <button id="b-menu" title="Spis zagadnień" aria-label="Spis zagadnień" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div id="tytul">Zagadnienia do egzaminu</div>
+  <form id="szukaj" role="search">
+    <input id="fraza" type="search" placeholder="Szukaj w treści (Ctrl+F)" aria-label="Szukaj w treści" autocomplete="off">
+    <span id="wyniki" aria-live="polite"></span>
+    <button type="button" id="b-wynik-pop" title="Poprzedni wynik" aria-label="Poprzedni wynik"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button type="submit" title="Następny wynik (Enter)" aria-label="Następny wynik"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </form>
+  <div class="grupa zoom">
+    <button id="b-mniej" title="Pomniejsz" aria-label="Pomniejsz"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="b-dopasuj" title="Dopasuj do okna">100%</button>
+    <button id="b-wiecej" title="Powiększ" aria-label="Powiększ"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  </div>
+  <button id="b-zakladka" title="Dodaj zakładkę na tej stronie" aria-label="Zakładka na tej stronie" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>
+  <button id="b-motyw" title="Jasny / ciemny" aria-label="Zmień motyw"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  <a id="b-pobierz" class="przycisk" href="egzamin.pdf" download="zagadnienia-egzamin.pdf" title="Pobierz PDF" aria-label="Pobierz PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+</header>
+
+<div id="uklad">
+  <nav id="panel" aria-label="Spis zagadnień">
+    <div id="panel-gora">
+      <div id="karty" role="tablist">
+        <button role="tab" id="k-spis" aria-selected="true">Zagadnienia</button>
+        <button role="tab" id="k-zakladki" aria-selected="false">Moje zakładki</button>
+      </div>
+      <input id="filtr" type="search" placeholder="Filtruj po numerze lub tytule" aria-label="Filtruj zagadnienia" autocomplete="off">
+      <div id="postep"><progress id="pasek" value="0" max="1"></progress><span id="postep-opis"></span><button id="b-losuj" title="Losuj zagadnienie, którego jeszcze nie umiesz">Losuj</button></div>
+    </div>
+    <ol id="spis"></ol>
+    <ul id="zakladki" hidden></ul>
+  </nav>
+  <div id="zaslona"></div>
+  <main>
+    <div id="viewerContainer" tabindex="0"><div id="viewer" class="pdfViewer"></div></div>
+    <div id="ladowanie">Wczytywanie… <progress id="lad-pasek" max="1"></progress></div>
+    <button id="b-wroc" hidden>← Wróć do str. <span></span></button>
+  </main>
+</div>
+
+<footer>
+  <button id="b-pop" title="Poprzednie zagadnienie (←)">‹ <span>Poprzednie</span></button>
+  <label>str. <input id="strona" inputmode="numeric" aria-label="Numer strony" value="1"> z <span id="stron">–</span></label>
+  <button id="b-nast" title="Następne zagadnienie (→)"><span>Następne</span> ›</button>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
